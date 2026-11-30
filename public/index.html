@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Live Vision AI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="call">
+    <video id="video" autoplay playsinline muted></video>
+
+    <div id="topbar">
+      <span id="status" class="pill">Idle</span>
+      <span id="speaking" class="pill hidden">AI speaking…</span>
+    </div>
+
+    <section id="setup" class="panel">
+      <h1>Live Vision AI</h1>
+      <p class="muted">Point your camera at anything and talk to the AI about it.</p>
+
+      <label>Mode
+        <select id="mode">
+          <option value="gemini">Gemini Live (real-time voice)</option>
+          <option value="llm">Any LLM (turn-based)</option>
+        </select>
+      </label>
+
+      <div id="geminiOpts">
+        <label>Model
+          <input id="model" value="gemini-2.5-flash-native-audio-preview-12-2025" />
+        </label>
+        <label>Voice
+          <select id="voice">
+            <option>Puck</option><option>Charon</option><option>Kore</option>
+            <option>Fenrir</option><option>Aoede</option><option>Zephyr</option>
+          </select>
+        </label>
+      </div>
+
+      <label>Source
+        <select id="source">
+          <option value="environment">Back camera</option>
+          <option value="user">Front camera</option>
+          <option value="screen">Share screen (desktop)</option>
+        </select>
+      </label>
+
+      <label>Instructions for the AI
+        <textarea id="prompt" rows="3">You are a helpful assistant on a live video call. You can see the user's camera. Describe, read and explain whatever they show you. Keep answers short and conversational, and answer in the language the user speaks.</textarea>
+      </label>
+
+      <button id="start" class="primary">Start call</button>
+      <p id="hint" class="muted small"></p>
+    </section>
+
+    <section id="transcript"></section>
+
+    <div id="controls" class="hidden">
+      <form id="textForm">
+        <input id="textInput" placeholder="Type a question (optional)…" autocomplete="off" />
+      </form>
+      <div class="row">
+        <button id="mute" title="Mute mic">🎙️</button>
+        <button id="flip" title="Switch camera">🔄</button>
+        <button id="end" class="danger" title="End call">End</button>
+      </div>
+    </div>
+  </main>
+  <canvas id="canvas" hidden></canvas>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

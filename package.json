@@ -1,0 +1,12 @@
+{
+  "name": "live-vision-ai",
+  "version": "1.0.0",
+  "description": "Live video-call AI assistant: point your camera at anything and talk about it.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

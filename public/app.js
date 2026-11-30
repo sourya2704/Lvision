@@ -29,22 +29,36 @@ function updateSpeaking() {
   $('speaking').classList.toggle('hidden', !on);
 }
 
-// ---------- startup config ----------
-fetch('/api/config').then((r) => r.json()).then((cfg) => {
-  const hints = [];
-  if (!cfg.gemini) hints.push('Gemini Live is off: add GEMINI_API_KEY to .env.');
-  if (!cfg.llm) hints.push('Any-LLM mode is off: add LLM_BASE_URL and LLM_MODEL to .env.');
-  else hints.push(`Any-LLM mode uses: ${cfg.llmModel}`);
-  if (!cfg.gemini && cfg.llm) $('mode').value = 'llm';
-  $('mode').dispatchEvent(new Event('change'));
-  $('hint').textContent = hints.join(' ');
-});
-if (!window.isSecureContext) {
-  $('hint').textContent = '⚠️ The camera only works on https:// or localhost. See the README for phone setup.';
+// ---------- settings (each user types their own key; stored only in this browser) ----------
+const SAVED = ['mode', 'geminiKey', 'model', 'voice', 'provider', 'llmKey', 'llmBase', 'llmModel', 'source', 'prompt'];
+const KEYS = ['geminiKey', 'llmKey'];
+function loadSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('lvision') || '{}'); } catch {}
+  for (const id of SAVED) if (saved[id] != null) $(id).value = saved[id];
+  if (!saved.llmBase) applyProvider();
 }
+function saveSettings() {
+  const remember = $('remember').checked;
+  const data = {};
+  for (const id of SAVED) if (remember || !KEYS.includes(id)) data[id] = $(id).value;
+  try { localStorage.setItem('lvision', JSON.stringify(data)); } catch {}
+}
+function applyProvider() {
+  const [base, model] = $('provider').value.split('|');
+  $('llmBase').value = base;
+  $('llmModel').value = model;
+}
+$('provider').addEventListener('change', applyProvider);
 $('mode').addEventListener('change', () => {
   $('geminiOpts').classList.toggle('hidden', $('mode').value !== 'gemini');
+  $('llmOpts').classList.toggle('hidden', $('mode').value !== 'llm');
 });
+loadSettings();
+$('mode').dispatchEvent(new Event('change'));
+$('hint').textContent = window.isSecureContext
+  ? 'Your API key stays in this browser and is sent only to the AI provider.'
+  : '⚠️ The camera only works on https:// pages. Open the https link on your phone.';
 
 // ---------- media ----------
 async function getCamera(facing) {
@@ -144,8 +158,10 @@ function stopPlayback() {
 }
 
 function connectGemini() {
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  S.ws = new WebSocket(`${proto}://${location.host}/live`);
+  S.ws = new WebSocket(
+    'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent' +
+      `?key=${encodeURIComponent($('geminiKey').value.trim())}`
+  );
   setStatus('Connecting…');
 
   S.ws.onopen = () => send({
@@ -232,10 +248,13 @@ async function askLLM(text) {
   const userContent = [{ type: 'text', text }];
   if (frame) userContent.push({ type: 'image_url', image_url: { url: frame } });
   try {
-    const r = await fetch('/api/chat', {
+    const key = $('llmKey').value.trim();
+    const r = await fetch($('llmBase').value.trim().replace(/\/$/, '') + '/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       body: JSON.stringify({
+        model: $('llmModel').value.trim(),
+        max_tokens: 400,
         messages: [
           { role: 'system', content: $('prompt').value },
           ...S.history.slice(-10),
@@ -243,11 +262,12 @@ async function askLLM(text) {
         ],
       }),
     });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error || 'Request failed');
-    thinking.textContent = data.text;
-    S.history.push({ role: 'user', content: text }, { role: 'assistant', content: data.text });
-    await speak(data.text);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error?.message || data[0]?.error?.message || `Request failed (${r.status})`);
+    const answer = data.choices?.[0]?.message?.content ?? '';
+    thinking.textContent = answer;
+    S.history.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
+    await speak(answer);
   } catch (e) {
     thinking.className = 'msg sys';
     thinking.textContent = `Error: ${e.message}`;
@@ -271,6 +291,9 @@ function speak(text) {
 // ---------- call lifecycle ----------
 $('start').onclick = async () => {
   S.mode = $('mode').value;
+  if (S.mode === 'gemini' && !$('geminiKey').value.trim()) { alert('Please enter your Gemini API key.'); return; }
+  if (S.mode === 'llm' && (!$('llmBase').value.trim() || !$('llmModel').value.trim())) { alert('Please fill Base URL and Model.'); return; }
+  saveSettings();
   // Create the playback context inside the tap so mobile browsers allow sound.
   if (S.mode === 'gemini') { S.playCtx = new AudioContext({ sampleRate: 24000 }); await S.playCtx.resume(); }
   try {

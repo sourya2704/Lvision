@@ -27,6 +27,9 @@
       </label>
 
       <div id="geminiOpts">
+        <label class="full">Gemini API key <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">(get free key)</a>
+          <input id="geminiKey" type="password" placeholder="AIza..." autocomplete="off" />
+        </label>
         <label>Model
           <input id="model" value="gemini-2.5-flash-native-audio-preview-12-2025" />
         </label>
@@ -37,6 +40,29 @@
           </select>
         </label>
       </div>
+
+      <div id="llmOpts" class="hidden">
+        <label>Provider
+          <select id="provider">
+            <option value="https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash">Google Gemini</option>
+            <option value="https://api.openai.com/v1|gpt-4o-mini">OpenAI</option>
+            <option value="https://openrouter.ai/api/v1|openai/gpt-4o-mini">OpenRouter</option>
+            <option value="https://api.groq.com/openai/v1|meta-llama/llama-4-scout-17b-16e-instruct">Groq</option>
+            <option value="http://localhost:11434/v1|llava">Ollama / my own model</option>
+          </select>
+        </label>
+        <label>API key
+          <input id="llmKey" type="password" placeholder="sk-... / AIza..." autocomplete="off" />
+        </label>
+        <label>Base URL
+          <input id="llmBase" />
+        </label>
+        <label>Model
+          <input id="llmModel" />
+        </label>
+      </div>
+
+      <label class="check"><input id="remember" type="checkbox" checked /> Remember my key on this device</label>
 
       <label>Source
         <select id="source">

@@ -1,12 +1,9 @@
 {
-  "name": "live-vision-ai",
+  "name": "lvision",
   "version": "1.0.0",
-  "description": "Live video-call AI assistant: point your camera at anything and talk about it.",
+  "description": "Live video-call AI: point your phone camera at anything and talk about it.",
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.js"
-  },
-  "dependencies": {
-    "ws": "^8.18.0"
+    "start": "node server.js"
   }
 }
